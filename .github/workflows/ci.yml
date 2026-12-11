@@ -1,0 +1,49 @@
+# On every push / pull request: run the host tests (unit + scenario tests,
+# with AddressSanitizer and UBSan) and coverage, replay every scenario, and
+# build the firmware with arm-none-eabi-gcc. No secrets are used or needed.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    name: core tests (no hardware)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: make -C tests
+      - name: Coverage of core/
+        run: |
+          pipx install gcovr
+          make -C tests coverage
+      - name: Replay every scenario
+        run: make -C host run pictures
+      - uses: actions/upload-artifact@v7
+        with:
+          name: replay-pictures
+          path: host/out/
+
+  firmware:
+    name: Blue Pill firmware build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the ARM toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Fetch and build libopencm3 (pinned commit)
+        run: make -C firmware deps
+      - name: Build
+        run: make -C firmware
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            firmware/build/mouse.bin
+            firmware/build/mouse.elf

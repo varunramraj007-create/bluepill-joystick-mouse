@@ -1,0 +1,17 @@
+# Build output
+firmware/build/
+firmware/libopencm3/
+tests/bin/
+host/replay
+host/out/
+*.o
+*.gcda
+*.gcno
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
